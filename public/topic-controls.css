@@ -1,0 +1,10 @@
+.topic-toolbar { display:flex; align-items:center; justify-content:space-between; gap:16px; margin:-25px 0 18px; }
+.topic-toolbar p { margin:0; color:var(--muted); font:11px var(--mono); }
+.refresh-topics { padding:9px 12px; border:1px solid var(--ink); background:transparent; color:var(--ink); cursor:pointer; font:11px var(--mono); }
+.refresh-topics:hover { background:var(--ink); color:var(--acid); }
+.custom-topic-form { margin-top:26px; padding:22px; border:1px solid var(--line); background:#fffdf8; }
+.custom-topic-form label { display:block; margin-bottom:11px; font:700 14px 'Noto Sans KR'; }
+.custom-topic-form div { display:flex; gap:8px; }
+.custom-topic-form input { min-width:0; flex:1; padding:12px; border:1px solid var(--line); background:var(--paper); font:13px 'Noto Sans KR'; }
+.custom-topic-form button { padding:10px 15px; border:0; background:var(--ink); color:var(--acid); cursor:pointer; font:700 12px 'Noto Sans KR'; }
+@media (max-width:850px) { .topic-toolbar { align-items:flex-start; margin-top:-20px; } .custom-topic-form div { flex-direction:column; } .custom-topic-form button { min-height:43px; } }

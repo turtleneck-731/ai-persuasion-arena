@@ -1,0 +1,6 @@
+.message, .message p { overflow-wrap:anywhere; word-break:break-word; }
+.input-row { align-items:flex-end; }
+.input-row textarea { min-width:0; max-height:124px; flex:1; resize:none; overflow-y:auto; padding:10px 0; border:0; outline:0; background:transparent; color:var(--ink); font:13px/1.55 'Noto Sans KR'; }
+.input-row textarea:disabled { opacity:.55; }
+.compose-hint { display:block; margin-top:7px; color:var(--muted); font:9px var(--mono); }
+@media (max-width:850px) { .input-row textarea { min-height:44px; padding:10px 0; font-size:16px; } .compose-hint { font-size:8px; } }

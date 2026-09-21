@@ -1,0 +1,65 @@
+/* Mobile-first interaction refinements */
+@media (max-width: 850px) {
+  :root { -webkit-text-size-adjust: 100%; }
+  body { min-width: 320px; }
+  .app-shell { min-height: 100dvh; }
+  .topbar, main, footer { width: min(100% - 28px, 620px); }
+  .topbar { height: 64px; padding-top: env(safe-area-inset-top); }
+  .brand { min-height: 44px; }
+  .brand-mark { font-size: 27px; }
+  .reset-button { min-width: 44px; min-height: 44px; padding:0; }
+  .screen { min-height: calc(100dvh - 122px); padding: 32px 0 42px; }
+  .lobby-grid { gap: 32px; }
+  .intro-copy h1 { font-size: clamp(56px, 18vw, 74px); }
+  .intro-copy > p:not(.eyebrow) { font-size: 14px; line-height: 1.75; }
+  .mini-stats { flex-wrap: wrap; gap: 10px 18px; margin-top: 28px; }
+  .setup-panel { padding: 25px 18px; box-shadow: 7px 7px 0 var(--acid); }
+  .setup-panel h2 { font-size: 23px; }
+  .player-picker { grid-template-columns: repeat(2, 1fr) !important; gap: 9px; }
+  .player-option { min-height: 76px; padding: 12px; }
+  .player-option b { font-size: 20px; }
+  .name-field { min-height: 44px; font-size: 16px; }
+  .primary-button, .secondary-button { min-height: 52px; }
+  .section-heading { margin-bottom: 30px; }
+  .section-heading h2 { font-size: clamp(43px, 13vw, 58px); }
+  .topic-toolbar { margin: -9px 0 14px; }
+  .topic-toolbar p { font-size: 10px; }
+  .refresh-topics { min-height: 42px; padding: 8px 10px; white-space: nowrap; }
+  .topic-card { min-height: 170px; padding: 21px; }
+  .topic-card h3 { margin-top: 13px; font-size: 24px; }
+  .topic-card p { max-width: 92%; font-size: 12px; }
+  .custom-topic-form { padding: 18px; }
+  .custom-topic-form input { min-height: 46px; font-size: 16px; }
+  .custom-topic-form button { min-height: 46px; font-size: 13px; }
+  .game-header { align-items: flex-start; gap: 14px; padding-bottom: 18px; }
+  .game-header h2 { font-size: clamp(27px, 8vw, 35px); overflow-wrap: anywhere; }
+  .turn-counter b { font-size: 27px; }
+  .game-layout { gap: 16px; padding-top: 16px; }
+  .team-rail { display:flex; overflow-x:auto; padding: 0 0 3px; }
+  .team-member { flex: 0 0 auto; }
+  .team-member i { width: 34px; height: 34px; }
+  .conversation-panel { min-height: min(580px, 72dvh); }
+  .conversation-top { padding: 13px 14px; }
+  .chat-log { max-height: none; padding: 16px 14px; }
+  .message { max-width: 92%; font-size: 14px; }
+  .message p { padding: 11px 12px; }
+  .message-form { position: sticky; bottom: 0; padding: 12px 14px calc(12px + env(safe-area-inset-bottom)); background: #fffdf8; }
+  .input-row { align-items: center; }
+  .input-row input { min-height: 44px; font-size: 16px; }
+  .input-row button { width: 48px; height: 44px; flex: 0 0 48px; }
+  .sway-panel { grid-template-columns: 1fr 1fr; }
+  .signal-box p { font-size: 12px; }
+  .result-wrap { padding-top: 18px; }
+  .result-wrap h2 { font-size: clamp(42px, 13vw, 57px); }
+  footer { padding-bottom: calc(17px + env(safe-area-inset-bottom)); }
+}
+
+@media (max-width: 390px) {
+  .topbar, main, footer { width: calc(100% - 22px); }
+  .intro-copy h1 { font-size: 55px; }
+  .topic-toolbar { align-items: flex-start; flex-direction: column; gap: 7px; }
+  .refresh-topics { width: 100%; }
+  .game-header { flex-direction: column; }
+  .turn-counter { display:flex; align-items: baseline; gap: 7px; text-align: left; }
+  .turn-counter span { display:inline; }
+}

@@ -1,0 +1,11 @@
+.online-room { margin-top:15px; padding-top:15px; border-top:1px solid #4b4f53; }
+.online-room > b { display:block; margin-bottom:9px; color:var(--acid); font:10px var(--mono); letter-spacing:.08em; }
+.online-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.online-actions button { min-height:42px; border:1px solid #767a7e; background:transparent; color:#fff; cursor:pointer; font:11px 'Noto Sans KR'; }
+.online-actions button:hover { border-color:var(--acid); color:var(--acid); }
+.online-join { display:flex; gap:7px; margin-top:8px; }
+.online-join input { width:100%; min-width:0; padding:9px; border:1px solid #767a7e; background:#171b20; color:#fff; font:13px var(--mono); }
+.online-join button { min-width:70px; border:0; background:var(--acid); color:var(--ink); cursor:pointer; font:700 12px 'Noto Sans KR'; }
+#roomStatus { min-height:18px; margin:9px 0 0; color:#bfc2c4; font:10px/1.5 'Noto Sans KR'; }
+.team-member.online-active { outline:2px solid var(--acid); outline-offset:2px; }
+@media (max-width:850px) { .online-actions { grid-template-columns:1fr; } .online-actions button { min-height:46px; } }

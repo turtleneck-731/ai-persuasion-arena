@@ -1,0 +1,13 @@
+.stance-modal { position:fixed; z-index:20; inset:0; display:none; place-items:center; padding:20px; background:#16191eb8; }
+.stance-modal.open { display:grid; }
+.stance-dialog { position:relative; width:min(100%, 510px); padding:36px; background:#fffdf8; box-shadow:10px 10px 0 var(--acid); }
+.stance-dialog h2 { margin:0 30px 15px 0; font:600 clamp(28px, 5vw, 42px)/1.05 var(--display); letter-spacing:-.055em; overflow-wrap:anywhere; }
+.stance-dialog > p:not(.eyebrow) { margin:0 0 25px; color:var(--muted); font-size:14px; line-height:1.7; }
+.stance-close { position:absolute; top:15px; right:15px; width:38px; height:38px; border:0; background:transparent; color:var(--ink); cursor:pointer; font:31px/1 var(--display); }
+.stance-options { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.stance-options button { min-height:112px; padding:15px; border:1px solid var(--ink); background:transparent; color:var(--ink); cursor:pointer; text-align:left; transition:.18s; }
+.stance-options button:hover, .stance-options button:focus-visible { background:var(--ink); color:var(--acid); outline:none; transform:translateY(-3px); }
+.stance-options span, .stance-options small { display:block; }
+.stance-options span { font:600 29px var(--display); }
+.stance-options small { margin-top:7px; font:12px 'Noto Sans KR'; }
+@media (max-width:850px) { .stance-modal { align-items:end; padding:0; } .stance-dialog { width:100%; padding:28px 20px calc(24px + env(safe-area-inset-bottom)); box-shadow:none; } .stance-options button { min-height:96px; } }

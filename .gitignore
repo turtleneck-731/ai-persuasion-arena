@@ -1,0 +1,3 @@
+# Local environment configuration; may contain secrets.
+.env
+node_modules/

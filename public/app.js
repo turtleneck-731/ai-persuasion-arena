@@ -38,6 +38,7 @@ const $ = selector => document.querySelector(selector);
 const screens = { lobby: $('#lobbyScreen'), topic: $('#topicScreen'), game: $('#gameScreen'), result: $('#resultScreen') };
 let socket = null;
 let onlineRoom = null;
+let typingTimer = null;
 
 function showScreen(name) { Object.values(screens).forEach(s => s.classList.toggle('active', s === screens[name])); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function escapeHtml(value) { const el = document.createElement('div'); el.textContent = value; return el.innerHTML; }
@@ -46,7 +47,7 @@ function renderTopics() { $('#topicGrid').innerHTML = topics.map((t, i) => `<but
 function renderTeam() {
   $('#playerCountLabel').textContent = String(state.players).padStart(2, '0');
   $('#teamList').innerHTML = state.names.map((name, i) => `<div class="team-member"><i>${i + 1}</i><span>${escapeHtml(name)}</span></div>`).join('');
-  $('#livePlayerGrid').innerHTML = state.names.map((name, i) => `<article class="live-player-card ${i === state.turn % state.players ? 'speaking' : ''}"><small>PLAYER ${String(i + 1).padStart(2, '0')}</small><b>${escapeHtml(name)}</b><p>${escapeHtml(state.latestStatements?.[name] || (i === state.turn % state.players ? '지금 발언할 차례' : '발언을 기다리는 중'))}</p></article>`).join('');
+  $('#livePlayerGrid').innerHTML = state.names.map((name, i) => { const draft = state.liveDrafts?.[name]; const text = draft || state.latestStatements?.[name] || (i === state.turn % state.players ? '지금 발언할 차례' : '발언을 기다리는 중'); return `<article class="live-player-card ${i === state.turn % state.players ? 'speaking' : ''}"><small>PLAYER ${String(i + 1).padStart(2, '0')}${draft ? ' · TYPING' : ''}</small><b>${escapeHtml(name)}</b><p class="${draft ? 'live-draft' : ''}">${escapeHtml(text)}</p></article>`; }).join('');
   $('#roundPips').innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < state.turn ? 'done' : ''}"></i>`).join('');
   $('#activeSpeakerName').textContent = state.names[state.turn % state.players] || '';
   $('#currentRound').textContent = String(Math.min(5, state.turn + 1)).padStart(2, '0');
@@ -66,11 +67,11 @@ function setDifficulty(difficulty) {
   $('#difficultyLabel').className = state.difficulty.level;
   $('#difficultyNote').textContent = state.difficulty.note;
 }
-function resetGame(toLobby = true) { state.names = []; state.players = 3; state.topic = null; state.round = 1; state.sway = 50; state.turn = 0; state.history = []; state.latestStatements = {}; state.locked = false; renderNames(); document.querySelectorAll('.player-option').forEach(x => x.classList.toggle('active', x.dataset.players === '3')); $('#roundLabel').textContent = 'SETUP'; if (toLobby) showScreen('lobby'); }
+function resetGame(toLobby = true) { state.names = []; state.players = 3; state.topic = null; state.round = 1; state.sway = 50; state.turn = 0; state.history = []; state.latestStatements = {}; state.liveDrafts = {}; state.locked = false; renderNames(); document.querySelectorAll('.player-option').forEach(x => x.classList.toggle('active', x.dataset.players === '3')); $('#roundLabel').textContent = 'SETUP'; if (toLobby) showScreen('lobby'); }
 function openStancePicker(topic) { pendingTopic = topic; const positions = topic.positions || ['찬성', '반대']; const buttons = document.querySelectorAll('.stance-options button'); buttons.forEach((button, index) => { button.dataset.stance = positions[index]; button.querySelector('span').textContent = positions[index]; button.querySelector('small').textContent = topic.positions ? '이쪽을 선택할래요' : index === 0 ? '이 주장에 동의해요' : '이 주장에 동의하지 않아요'; }); $('#stanceTitle').textContent = topic.title.replace('\n', ' '); $('#stanceModal').classList.add('open'); $('#stanceModal').setAttribute('aria-hidden', 'false'); }
 function closeStancePicker() { $('#stanceModal').classList.remove('open'); $('#stanceModal').setAttribute('aria-hidden', 'true'); pendingTopic = null; }
 function startGame(topic) {
-  state.topic = topic; state.turn = 0; state.sway = 50; state.history = []; state.latestStatements = {}; state.locked = false;
+  state.topic = topic; state.turn = 0; state.sway = 50; state.history = []; state.latestStatements = {}; state.liveDrafts = {}; state.locked = false;
   setDifficulty(defaultDifficulty);
   $('#gameTopicTitle').textContent = topic.title.replace('\n', ' '); $('#chatLog').innerHTML = ''; $('#livePill').textContent = 'AI'; $('#messageInput').disabled = false; $('#sendButton').disabled = false;
   renderTeam(); setSway(50); addMessage('ai', `오늘의 논제는 “${topic.title.replace('\n', ' ')}”입니다. 팀은 ${topic.playerStance}, 저는 ${topic.aiStance} 입장에서 시작하겠습니다. 첫 번째 주장을 들려주세요.`, 'THE JUDGE'); showScreen('game'); setTimeout(() => $('#messageInput').focus(), 300);
@@ -99,7 +100,8 @@ async function submitArgument(message) {
 }
 
 function resizeMessageInput() { const input = $('#messageInput'); input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 124)}px`; }
-$('#messageInput').addEventListener('input', resizeMessageInput);
+function broadcastTyping(text) { if (!onlineRoom?.game || state.locked) return; clearTimeout(typingTimer); typingTimer = setTimeout(() => socket.emit('room:typing', { code: onlineRoom.code, text }), 80); }
+$('#messageInput').addEventListener('input', event => { resizeMessageInput(); broadcastTyping(event.target.value); });
 $('#messageInput').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); $('#messageForm').requestSubmit(); } });
 $('.player-picker').addEventListener('click', event => { const button = event.target.closest('button'); if (!button) return; state.players = Number(button.dataset.players); document.querySelectorAll('.player-option').forEach(x => x.classList.toggle('active', x === button)); renderNames(); });
 $('#startButton').addEventListener('click', () => { if (onlineRoom && onlineRoom.hostId === socket.id) { showScreen('topic'); $('#roundLabel').textContent = 'CHOOSE A TOPIC'; return; } state.names = [...document.querySelectorAll('.name-field')].map((el, i) => el.value.trim() || `플레이어 ${i + 1}`); showScreen('topic'); $('#roundLabel').textContent = 'CHOOSE A TOPIC'; });
@@ -124,6 +126,7 @@ function setupOnlineRoom() {
   socket.on('room:state', room => { if (!onlineRoom || room.code !== onlineRoom.code) return; applyRoom(room); const isHost = room.hostId === socket.id; $('#roomStatus').textContent = isHost ? `방 코드 ${room.code} · 참가자 ${room.players.length}/4명` : `방 코드 ${room.code} · 방장이 시작할 때까지 기다리는 중`; $('#startButton').style.display = isHost ? '' : 'none'; });
   socket.on('room:started', room => { applyRoom(room); onlineRoom.game = room.game; startGame(room.game.topic); syncOnlineTurn(); });
   socket.on('room:message', message => { addMessage(message.role, message.content, message.label); });
+  socket.on('room:typing', ({ id, text }) => { const player = onlineRoom?.players.find(item => item.id === id); if (!player) return; state.liveDrafts = state.liveDrafts || {}; state.liveDrafts[player.name] = text; renderTeam(); });
   socket.on('room:update', room => { applyRoom(room); onlineRoom.game = room.game; state.turn = room.game.turn; setSway(room.game.sway); setDifficulty(room.game.difficulty); renderTeam(); if (room.game.turn >= 5) setTimeout(finishGame, 850); else syncOnlineTurn(); });
   $('#createRoomButton').addEventListener('click', () => { const name = $('.name-field')?.value.trim() || '방장'; socket.emit('room:create', { name }, result => { if (!result?.ok) return; applyRoom(result.room); $('#roomStatus').textContent = `방 코드 ${result.room.code} · 친구에게 이 코드를 공유한 뒤, 위의 입장 버튼으로 주제를 고르세요`; $('#startButton').textContent = '주제 선택하기'; }); });
   $('#joinCodeButton').addEventListener('click', () => { const code = $('#roomCodeInput').value.trim(); const name = $('.name-field')?.value.trim() || '참가자'; if (code.length !== 6) { $('#roomStatus').textContent = '6자리 방 코드를 입력하세요.'; return; } socket.emit('room:join', { code, name }, result => { if (!result?.ok) { $('#roomStatus').textContent = result?.error || '입장하지 못했습니다.'; return; } applyRoom(result.room); $('#roomStatus').textContent = `방 코드 ${result.room.code} · 방장이 시작할 때까지 기다리는 중`; $('#startButton').style.display = 'none'; }); });

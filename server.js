@@ -178,12 +178,18 @@ io.on('connection', socket => {
     room.game = { topic, turn: 0, sway: 50, history: [], difficulty: getDifficulty(50), locked: false };
     io.to(room.code).emit('room:started', roomSnapshot(room)); done?.({ ok: true });
   });
+  socket.on('room:typing', ({ code, text }) => {
+    const room = rooms.get(code); const game = room?.game;
+    if (!room || !game || room.players[game.turn % room.players.length]?.id !== socket.id) return;
+    io.to(room.code).emit('room:typing', { id: socket.id, text: String(text || '').slice(0, 300) });
+  });
   socket.on('room:argument', async ({ code, message }, done) => {
     const room = rooms.get(code); const game = room?.game;
     if (!room || !game || game.locked) return done?.({ ok: false, error: '지금은 발언할 수 없습니다.' });
     if (room.players[game.turn % room.players.length]?.id !== socket.id) return done?.({ ok: false, error: '아직 내 차례가 아닙니다.' });
     if (typeof message !== 'string' || message.trim().length < 2) return done?.({ ok: false, error: '두 글자 이상 입력해 주세요.' });
     game.locked = true; const text = message.trim(); const speaker = room.players[game.turn % room.players.length]; game.history.push({ role: 'user', content: text });
+    io.to(room.code).emit('room:typing', { id: socket.id, text: '' });
     io.to(room.code).emit('room:message', { role: 'user', content: text, label: speaker.name });
     const result = await roomAiReply(game, text); game.history.push({ role: 'assistant', content: result.reply }); game.sway = Math.max(5, Math.min(95, Math.round(game.sway + result.evaluation.delta))); game.difficulty = result.difficulty; game.turn += 1; game.locked = false;
     io.to(room.code).emit('room:message', { role: 'ai', content: result.reply, label: `THE JUDGE · ${result.mode === 'live' ? 'LIVE AI' : 'MOCK AI'}` });

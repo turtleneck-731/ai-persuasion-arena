@@ -1,0 +1,14 @@
+.screen-mirror { margin:18px 0 2px; padding:14px; border:1px solid var(--line); background:#1c2025; color:#fff; }
+.screen-mirror-heading { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:12px; }
+.screen-mirror-heading b,.screen-mirror-heading span { display:block; }
+.screen-mirror-heading b { color:var(--acid); font:10px var(--mono); letter-spacing:.08em; }
+.screen-mirror-heading span { margin-top:4px; color:#aeb1b4; font-size:10px; }
+#screenShareButton { min-height:38px; padding:8px 10px; border:1px solid var(--acid); background:transparent; color:var(--acid); cursor:pointer; font:11px 'Noto Sans KR'; white-space:nowrap; }
+.screen-mirror-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:7px; }
+.screen-tile { position:relative; min-height:105px; overflow:hidden; background:#33383e; }
+.screen-tile.sharing { outline:1px solid var(--acid); }
+.screen-tile video { width:100%; height:105px; object-fit:cover; background:#101215; }
+.screen-tile > div { position:absolute; right:0; bottom:0; left:0; padding:6px; background:linear-gradient(transparent, #000d); }
+.screen-tile b,.screen-tile span { display:block; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.screen-tile b { font:600 11px var(--display); }.screen-tile span { color:#c7cacd; font-size:9px; }
+@media (max-width:850px) { .screen-mirror { padding:11px; } .screen-mirror-grid { grid-template-columns:repeat(2, 1fr); } .screen-tile,.screen-tile video { min-height:122px; height:122px; } }

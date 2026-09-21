@@ -183,6 +183,16 @@ io.on('connection', socket => {
     if (!room || !game || room.players[game.turn % room.players.length]?.id !== socket.id) return;
     io.to(room.code).emit('room:typing', { id: socket.id, text: String(text || '').slice(0, 300) });
   });
+  socket.on('room:signal', ({ code, target, signal }) => {
+    const room = rooms.get(code);
+    if (!room || !room.players.some(player => player.id === socket.id) || !room.players.some(player => player.id === target)) return;
+    io.to(target).emit('room:signal', { from: socket.id, signal });
+  });
+  socket.on('room:screen-state', ({ code, sharing }) => {
+    const room = rooms.get(code);
+    if (!room || !room.players.some(player => player.id === socket.id)) return;
+    io.to(room.code).emit('room:screen-state', { id: socket.id, sharing: Boolean(sharing) });
+  });
   socket.on('room:argument', async ({ code, message }, done) => {
     const room = rooms.get(code); const game = room?.game;
     if (!room || !game || game.locked) return done?.({ ok: false, error: '지금은 발언할 수 없습니다.' });

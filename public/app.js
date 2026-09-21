@@ -15,18 +15,18 @@ const topics = [
   { id: 'voting', title: '투표 연령을\n16세로 낮춰야 할까?', tag: 'SOCIETY / DEMOCRACY', desc: '정치 참여의 기준과 세대 대표성을 토론합니다.' }
 ];
 topics.splice(0, topics.length,
-  { id: 'alien-exists', title: '👽 외계인은 존재할까?', tag: 'MYSTERY / SCIENCE', desc: '우주 어딘가의 생명에 대해 가볍게 상상해 봐요.' },
-  { id: 'memory', title: '🧠 인간의 기억은 믿을 수 있을까?', tag: 'MIND / LIFE', desc: '내가 기억하는 일은 얼마나 정확할까요?' },
-  { id: 'robot-emotion', title: '🤖 로봇도 감정을 가질 수 있을까?', tag: 'TECH / HEART', desc: '감정의 기준이 무엇인지 생각해 봅니다.' },
+  { id: 'alien-exists', title: '👽 외계인은 존재할까?', tag: 'MYSTERY / SCIENCE', desc: '우주 어딘가의 생명에 대해 가볍게 상상해 봐요.', positions: ['존재한다', '존재하지 않는다'] },
+  { id: 'memory', title: '🧠 인간의 기억은 믿을 수 있을까?', tag: 'MIND / LIFE', desc: '내가 기억하는 일은 얼마나 정확할까요?', positions: ['믿을 수 있다', '믿기 어렵다'] },
+  { id: 'robot-emotion', title: '🤖 로봇도 감정을 가질 수 있을까?', tag: 'TECH / HEART', desc: '감정의 기준이 무엇인지 생각해 봅니다.', positions: ['감정이 있다', '감정이 없다'] },
   { id: 'cat-dog', title: '🐱 고양이 vs 강아지', tag: 'LIFE / FUN', desc: '최고의 반려동물을 유쾌하게 설득해 봐요.', positions: ['고양이', '강아지'] },
-  { id: 'art-skill', title: '🎨 예술은 잘 그리는 것이 중요한가?', tag: 'ART / CULTURE', desc: '기술과 표현 중 무엇이 더 중요할까요?' },
-  { id: 'money-happiness', title: '💰 돈이 행복을 살 수 있을까?', tag: 'LIFE / VALUES', desc: '행복에 필요한 것들을 함께 따져 봅니다.' },
-  { id: 'ghost', title: '👻 귀신은 존재할까?', tag: 'MYSTERY / FUN', desc: '믿음과 경험에 관한 흥미로운 질문입니다.' },
-  { id: 'dinosaur', title: '🦖 공룡이 살아있다면 인간과 공존할 수 있을까?', tag: 'IMAGINATION / FUTURE', desc: '상상 속 현실을 함께 만들어 봐요.' },
-  { id: 'game-art', title: '🎮 게임은 예술인가?', tag: 'GAME / CULTURE', desc: '게임이 주는 경험과 표현을 이야기합니다.' },
-  { id: 'pineapple-pizza', title: '🍕 파인애플 피자는 맛있는가?', tag: 'FOOD / FUN', desc: '가장 친숙하고 치열한 음식 토론입니다.' },
-  { id: 'love-fate', title: '❤️ 사랑에는 운명이 있을까?', tag: 'LOVE / LIFE', desc: '우연과 선택 중 무엇이 더 클까요?' },
-  { id: 'alien-visit', title: '🛸 외계인이 지구에 온다면 어떻게 해야 할까?', tag: 'IMAGINATION / SOCIETY', desc: '인류의 첫 대응을 자유롭게 상상해 봐요.' }
+  { id: 'art-skill', title: '🎨 예술은 잘 그리는 것이 중요한가?', tag: 'ART / CULTURE', desc: '기술과 표현 중 무엇이 더 중요할까요?', positions: ['중요하다', '중요하지 않다'] },
+  { id: 'money-happiness', title: '💰 돈이 행복을 살 수 있을까?', tag: 'LIFE / VALUES', desc: '행복에 필요한 것들을 함께 따져 봅니다.', positions: ['살 수 있다', '살 수 없다'] },
+  { id: 'ghost', title: '👻 귀신은 존재할까?', tag: 'MYSTERY / FUN', desc: '믿음과 경험에 관한 흥미로운 질문입니다.', positions: ['존재한다', '존재하지 않는다'] },
+  { id: 'dinosaur', title: '🦖 공룡이 살아있다면 인간과 공존할 수 있을까?', tag: 'IMAGINATION / FUTURE', desc: '상상 속 현실을 함께 만들어 봐요.', positions: ['공존 가능', '공존 불가'] },
+  { id: 'game-art', title: '🎮 게임은 예술인가?', tag: 'GAME / CULTURE', desc: '게임이 주는 경험과 표현을 이야기합니다.', positions: ['예술이다', '예술이 아니다'] },
+  { id: 'pineapple-pizza', title: '🍕 파인애플 피자는 맛있는가?', tag: 'FOOD / FUN', desc: '가장 친숙하고 치열한 음식 토론입니다.', positions: ['맛있다', '맛없다'] },
+  { id: 'love-fate', title: '❤️ 사랑에는 운명이 있을까?', tag: 'LOVE / LIFE', desc: '우연과 선택 중 무엇이 더 클까요?', positions: ['운명이 있다', '운명은 없다'] },
+  { id: 'alien-visit', title: '🛸 외계인이 지구에 온다면 어떻게 해야 할까?', tag: 'IMAGINATION / SOCIETY', desc: '인류의 첫 대응을 자유롭게 상상해 봐요.', positions: ['환영한다', '경계한다'] }
 );
 let pendingTopic = null;
 let topicRefreshCount = 0;

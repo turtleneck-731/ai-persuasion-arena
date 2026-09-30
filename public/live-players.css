@@ -1,9 +1,0 @@
-.live-player-grid { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin:18px 0 2px; }
-.live-player-card { min-height:92px; padding:11px; border:1px solid var(--line); background:#fffdf8; }
-.live-player-card.speaking { border-color:var(--ink); box-shadow:4px 4px 0 var(--acid); }
-.live-player-card small, .live-player-card b { display:block; }
-.live-player-card small { color:var(--muted); font:9px var(--mono); }
-.live-player-card b { margin-top:5px; font:600 14px var(--display); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.live-player-card p { display:-webkit-box; margin:7px 0 0; overflow:hidden; color:var(--muted); font-size:10px; line-height:1.45; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
-.live-player-card p.live-draft { color:var(--ink); font-weight:700; }
-@media (max-width:850px) { .live-player-grid { grid-template-columns:repeat(2, 1fr); } .live-player-card { min-height:84px; } }

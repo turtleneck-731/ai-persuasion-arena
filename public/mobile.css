@@ -15,9 +15,6 @@
   .mini-stats { flex-wrap: wrap; gap: 10px 18px; margin-top: 28px; }
   .setup-panel { padding: 25px 18px; box-shadow: 7px 7px 0 var(--acid); }
   .setup-panel h2 { font-size: 23px; }
-  .player-picker { grid-template-columns: repeat(2, 1fr) !important; gap: 9px; }
-  .player-option { min-height: 76px; padding: 12px; }
-  .player-option b { font-size: 20px; }
   .name-field { min-height: 44px; font-size: 16px; }
   .primary-button, .secondary-button { min-height: 52px; }
   .section-heading { margin-bottom: 30px; }

@@ -1,5 +1,5 @@
 const defaultDifficulty = { level: 'mid', label: '중', adjustment: 0, note: 'AI가 균형 있게 논리를 검증합니다.' };
-const state = { names: [], topic: null, round: 1, sway: 50, turn: 0, history: [], locked: false, difficulty: defaultDifficulty };
+const state = { names: [], topic: null, round: 1, sway: 50, turn: 0, history: [], locked: false, difficulty: defaultDifficulty, voiceOutput: true, lastAiReply: '' };
 const topics = [
   { id: 'remote', title: '주 4일제는\n확대되어야 한다', tag: 'WORK / SOCIETY', desc: '생산성과 삶의 균형 사이, 일하는 방식의 미래는?' },
   { id: 'ai', title: 'AI에게 중요한\n결정을 맡겨도 될까?', tag: 'TECH / ETHICS', desc: '효율과 책임 사이에서 인간은 어디까지 맡길 수 있을까?' },
@@ -36,21 +36,77 @@ function seededShuffle(items, seed) { const result = [...items]; let value = see
 function chooseDailyTopics() { activeTopics = seededShuffle(topics, dateSeed() + topicRefreshCount * 9973).slice(0, Math.min(4, topics.length)); }
 const $ = selector => document.querySelector(selector);
 const screens = { lobby: $('#lobbyScreen'), topic: $('#topicScreen'), game: $('#gameScreen'), result: $('#resultScreen') };
+const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+const speechRecognition = SpeechRecognition ? new SpeechRecognition() : null;
+let recognitionActive = false;
+let recognitionBaseValue = '';
+let recognitionErrorMessage = '';
+let speechRequestId = 0;
 function showScreen(name) { Object.values(screens).forEach(s => s.classList.toggle('active', s === screens[name])); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function escapeHtml(value) { const el = document.createElement('div'); el.textContent = value; return el.innerHTML; }
 function renderNames() { $('#nameFields').innerHTML = `<input class="name-field" maxlength="16" placeholder="플레이어 이름" value="${escapeHtml(state.names[0] || '')}">`; }
 function renderTopics() { $('#topicGrid').innerHTML = topics.map((t, i) => `<button class="topic-card" data-id="${t.id}"><span>0${i + 1} · ${t.tag}</span><h3>${t.title.replace('\n', '<br>')}</h3><p>${t.desc}</p><b>→</b></button>`).join(''); }
 function renderTeam() {
   $('.sway-labels span:last-child').textContent = 'YOU';
-  const name = state.names[0] || '';
-  $('#teamList').innerHTML = `<div class="team-member"><i>1</i><span>${escapeHtml(name)}</span></div>`;
   $('#roundPips').innerHTML = Array.from({ length: 5 }, (_, i) => `<i class="${i < state.turn ? 'done' : ''}"></i>`).join('');
   $('#activeSpeakerName').textContent = state.names[0] || '';
   $('#currentRound').textContent = String(Math.min(5, state.turn + 1)).padStart(2, '0');
   $('#turnsLeft').textContent = String(5 - state.turn).padStart(2, '0');
   $('#roundLabel').textContent = `ROUND ${String(Math.min(5, state.turn + 1)).padStart(2, '0')} / 05`;
 }
-function addMessage(role, content, label) { if (role === 'user') { state.latestStatements = state.latestStatements || {}; state.latestStatements[label] = content; } const item = document.createElement('article'); item.className = `message ${role}`; item.innerHTML = `<small>${escapeHtml(label)}</small><p>${escapeHtml(content)}</p>`; $('#chatLog').appendChild(item); $('#chatLog').scrollTop = $('#chatLog').scrollHeight; if (role === 'user') renderTeam(); }
+function chooseAiExpression(content, delta) {
+  const reactions = [
+    { expression: 'empathetic', caption: '그 마음은 이해해요', pattern: /외롭|고통|상처|부담|힘든|돌봄|마음이|불안/ },
+    { expression: 'frustrated', caption: '여기엔 빈틈이 있어요', pattern: /모순|앞뒤가 맞지|근거가 부족|성립하지 않|설명되지 않/ },
+    { expression: 'impressed', caption: '꽤 설득력 있는 근거예요', pattern: /정확히 짚|핵심을 짚|설득력|날카롭|인상적|좋은 근거/ },
+    { expression: 'amused', caption: '재미있는 관점이네요', pattern: /재치|재미있|웃기|흥미롭|비유/ },
+    { expression: 'confused', caption: '조금 더 구체적으로 듣고 싶어요', pattern: /애매|불분명|모호|무슨 뜻|구체적으로|정의가/ },
+    { expression: 'concerned', caption: '잠깐 걱정돼요', pattern: /위험|문제|피해|어렵|걱정|불안|손해|안전/ },
+    { expression: 'happy', caption: '그 점은 좋네요', pattern: /좋|도움|이점|장점|함께|공감|동의|맞아요/ },
+    { expression: 'curious', caption: '더 듣고 싶어요', pattern: /\?|까요|인가요|무엇|어떻게|왜 / },
+    { expression: 'surprised', caption: '오, 예상 밖이에요', pattern: /놀랍|처음|새롭|예상|반전|뜻밖/ }
+  ];
+  const matchedReaction = reactions.find(reaction => reaction.pattern.test(content));
+  const expression = /판단을 정리|논리를 살펴/.test(content) ? 'thinking' : matchedReaction?.expression || (delta >= 5 ? 'surprised' : delta <= -2 ? 'confident' : ['skeptical', 'thinking', 'confident'][state.turn % 3]);
+  const captions = {
+    confident: ['반론에 자신 있어요', '제 생각은 달라요', '근거를 따져볼게요'],
+    empathetic: ['그 마음은 이해해요', '그런 걱정이 들 수 있죠'],
+    frustrated: ['여기엔 빈틈이 있어요', '이 부분은 다시 따져봐야 해요'],
+    impressed: ['꽤 설득력 있는 근거예요', '핵심을 잘 짚었네요'],
+    amused: ['재미있는 관점이네요', '그 비유는 기억에 남아요'],
+    confused: ['조금 더 구체적으로 듣고 싶어요', '이 부분을 다시 설명해 주세요'],
+    concerned: ['잠깐 걱정돼요', '이 점은 우려돼요'],
+    curious: ['더 듣고 싶어요', '흥미로운 질문이에요'],
+    happy: ['그 점은 좋네요', '그 생각은 이해해요'],
+    surprised: ['오, 예상 밖이에요', '그건 새롭네요'],
+    skeptical: ['정말 그럴까요?', '그 근거는 충분할까요?'],
+    thinking: ['논리를 살펴볼게요', '잠시 생각해 볼게요']
+  };
+  const options = captions[expression] || captions.confident;
+  const captionIndex = state.turn % options.length;
+  return { expression, caption: options[captionIndex] };
+}
+function setJudgeFace(reaction, speaking = false) {
+  const face = $('#judgeFace');
+  face.dataset.expression = reaction.expression;
+  face.classList.toggle('speaking', speaking);
+  $('#judgeFaceCaption').textContent = reaction.caption;
+}
+function addMessage(role, content, label, delta = 0) {
+  if (role === 'user') { state.latestStatements = state.latestStatements || {}; state.latestStatements[label] = content; }
+  const item = document.createElement('article');
+  item.className = `message ${role}`;
+  if (role === 'ai') {
+    const reaction = chooseAiExpression(content, delta);
+    setJudgeFace(reaction);
+    item.innerHTML = `<small>${escapeHtml(label)}</small><p>${escapeHtml(content)}</p>`;
+  } else {
+    item.innerHTML = `<small>${escapeHtml(label)}</small><p>${escapeHtml(content)}</p>`;
+  }
+  $('#chatLog').appendChild(item);
+  $('#chatLog').scrollTop = $('#chatLog').scrollHeight;
+  if (role === 'user') renderTeam();
+}
 function updateArenaBattle(sway) {
   const battle = $('#arenaBattle');
   if (!battle) return;
@@ -68,25 +124,30 @@ function setArenaMood(sway) {
   document.body.style.setProperty('--mood-strength', String(Math.min(0.82, Math.abs(difference) / 45)));
 }
 function setSway(next, delta = 0) {
-  state.sway = Math.max(5, Math.min(95, Math.round(next))); setArenaMood(state.sway); updateArenaBattle(state.sway); $('#swayNumber').textContent = state.sway; $('#swayFill').style.height = `${state.sway}%`;
+  state.sway = Math.max(5, Math.min(95, Math.round(next))); setArenaMood(state.sway); updateArenaBattle(state.sway); updateMessageScale(state.sway); $('#swayNumber').textContent = state.sway; $('#swayFill').style.height = `${state.sway}%`;
   const title = state.sway >= 65 ? '당신이 주도 중' : state.sway <= 40 ? 'AI가 우세' : '균형 상태';
   $('#signalTitle').textContent = title;
   $('#signalText').textContent = delta > 0 ? `방금 발언으로 주도권이 +${delta} 이동했습니다.` : delta < 0 ? `주도권이 ${delta} 이동했습니다. 근거를 보강해 보세요.` : '좋은 근거로 심사위원을 설득하세요.';
 }
+function updateMessageScale(sway) {
+  const lead = (sway - 50) * 0.4;
+  const playerFontSize = 14 + lead;
+  const aiFontSize = 14 - lead;
+  $('#chatLog').style.setProperty('--player-message-size', `${playerFontSize}px`);
+  $('#chatLog').style.setProperty('--ai-message-size', `${aiFontSize}px`);
+}
 function setDifficulty(difficulty) {
   state.difficulty = difficulty || state.difficulty;
-  $('#difficultyLabel').textContent = state.difficulty.label;
-  $('#difficultyLabel').className = state.difficulty.level;
-  $('#difficultyNote').textContent = state.difficulty.note;
 }
-function resetGame(toLobby = true) { state.names = []; state.topic = null; state.round = 1; state.sway = 50; state.turn = 0; state.history = []; state.latestStatements = {}; state.locked = false; setArenaMood(50); renderNames(); $('#roundLabel').textContent = 'SETUP'; if (toLobby) showScreen('lobby'); }
+function resetGame(toLobby = true) { stopVoiceFeatures(); state.names = []; state.topic = null; state.round = 1; state.sway = 50; state.turn = 0; state.history = []; state.latestStatements = {}; state.locked = false; setArenaMood(50); renderNames(); $('#roundLabel').textContent = 'SETUP'; if (toLobby) showScreen('lobby'); }
 function openStancePicker(topic) { pendingTopic = topic; const positions = topic.positions || ['찬성', '반대']; const buttons = document.querySelectorAll('.stance-options button'); buttons.forEach((button, index) => { button.dataset.stance = positions[index]; button.querySelector('span').textContent = positions[index]; button.querySelector('small').textContent = topic.positions ? '이쪽을 선택할래요' : index === 0 ? '이 주장에 동의해요' : '이 주장에 동의하지 않아요'; }); $('#stanceTitle').textContent = topic.title.replace('\n', ' '); $('#stanceModal').classList.add('open'); $('#stanceModal').setAttribute('aria-hidden', 'false'); }
 function closeStancePicker() { $('#stanceModal').classList.remove('open'); $('#stanceModal').setAttribute('aria-hidden', 'true'); pendingTopic = null; }
 function startGame(topic) {
+  stopVoiceFeatures();
   state.topic = topic; state.turn = 0; state.sway = 50; state.history = []; state.latestStatements = {}; state.liveDrafts = {}; state.locked = false;
   setDifficulty(defaultDifficulty);
   $('#gameTopicTitle').textContent = topic.title.replace('\n', ' '); $('#chatLog').innerHTML = ''; $('#livePill').textContent = 'AI'; $('#messageInput').disabled = false; $('#sendButton').disabled = false;
-  renderTeam(); setSway(50); addMessage('ai', `오늘의 논제는 “${topic.title.replace('\n', ' ')}”입니다. 당신은 ${topic.playerStance}, 저는 ${topic.aiStance} 입장에서 시작하겠습니다. 첫 번째 주장을 들려주세요.`, 'THE JUDGE'); showScreen('game'); setTimeout(() => $('#messageInput').focus(), 300);
+  renderTeam(); setSway(50); const greeting = `오늘의 논제는 “${topic.title.replace('\n', ' ')}”입니다. 당신은 ${topic.playerStance}, 저는 ${topic.aiStance} 입장에서 시작하겠습니다. 첫 번째 주장을 들려주세요.`; addMessage('ai', greeting, 'THE JUDGE'); speakAiReply(greeting); showScreen('game'); setTimeout(() => $('#messageInput').focus(), 300);
 }
 function finishGame() {
   state.locked = true; const win = state.sway >= 55;
@@ -97,20 +158,214 @@ function finishGame() {
 }
 async function submitArgument(message) {
   if (state.locked) return;
+  stopVoiceRecognition();
+  cancelVoicePlayback();
   state.locked = true; const speaker = state.names[0];
-  addMessage('user', message, speaker); state.history.push({ role: 'user', content: message }); $('#messageInput').value = ''; resizeMessageInput(); $('#messageInput').disabled = true; $('#sendButton').disabled = true;
-  const pending = document.createElement('article'); pending.className = 'message ai pending'; pending.id = 'pending'; pending.innerHTML = '<small>THE JUDGE</small><p>판단을 정리하고 있습니다…</p>'; $('#chatLog').appendChild(pending); $('#chatLog').scrollTop = $('#chatLog').scrollHeight;
+  addMessage('user', message, speaker); state.history.push({ role: 'user', content: message }); $('#messageInput').value = ''; resizeMessageInput(); $('#messageInput').disabled = true; $('#sendButton').disabled = true; $('#micButton').disabled = true; setVoiceStatus('AI 답변을 기다리고 있습니다.');
+  addMessage('ai', '판단을 정리하고 있습니다…', 'THE JUDGE');
+  const pending = $('#chatLog .message.ai:last-child'); pending.classList.add('pending'); pending.id = 'pending';
   try {
     const response = await fetch('/api/ai/respond', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ topic: state.topic, message, history: state.history, turn: state.turn, sway: state.sway }) });
     const data = await response.json(); if (!response.ok) throw new Error(data.error || '요청에 실패했습니다.');
-    $('#pending')?.remove(); addMessage('ai', data.reply, `THE JUDGE · ${data.mode === 'live' ? 'LIVE AI' : 'MOCK AI'}`); state.history.push({ role: 'assistant', content: data.reply }); $('#livePill').textContent = data.mode === 'live' ? 'LIVE' : 'MOCK';
+    $('#pending')?.remove(); addMessage('ai', data.reply, `THE JUDGE · ${data.mode === 'live' ? 'LIVE AI' : 'MOCK AI'}`, data.delta); speakAiReply(data.reply); state.history.push({ role: 'assistant', content: data.reply }); $('#livePill').textContent = data.mode === 'live' ? 'LIVE' : 'MOCK';
     setSway(state.sway + data.delta, data.delta); setDifficulty(data.difficulty); state.turn += 1; renderTeam();
-    $('#coachText').textContent = state.sway >= 65 ? '좋습니다. 이제 예상되는 반론을 먼저 인정하고 더 강한 근거를 덧붙이세요.' : '상대가 납득할 수 있는 사례와 실행 방법을 연결해 보세요.';
-    if (state.turn >= 5) setTimeout(finishGame, 850); else { state.locked = false; $('#messageInput').disabled = false; $('#sendButton').disabled = false; $('#messageInput').focus(); }
-  } catch (error) { $('#pending')?.remove(); addMessage('ai', error.message, 'SYSTEM'); state.locked = false; $('#messageInput').disabled = false; $('#sendButton').disabled = false; }
+    if (state.turn >= 5) setTimeout(finishGame, 850); else { state.locked = false; $('#messageInput').disabled = false; $('#sendButton').disabled = false; $('#micButton').disabled = !speechRecognition; setVoiceStatus('마이크를 눌러 말하거나 직접 입력하세요.'); $('#messageInput').focus(); }
+  } catch (error) { $('#pending')?.remove(); addMessage('ai', error.message, 'SYSTEM'); state.locked = false; $('#messageInput').disabled = false; $('#sendButton').disabled = false; $('#micButton').disabled = !speechRecognition; setVoiceStatus('응답을 받지 못했습니다. 다시 입력해 주세요.'); }
 }
 
 function resizeMessageInput() { const input = $('#messageInput'); input.style.height = 'auto'; input.style.height = `${Math.min(input.scrollHeight, 124)}px`; }
+function setVoiceStatus(message) { $('#voiceStatus').textContent = message; }
+function updateMicButton() {
+  const button = $('#micButton');
+  button.classList.toggle('recording', recognitionActive);
+  button.setAttribute('aria-pressed', String(recognitionActive));
+  button.setAttribute('aria-label', recognitionActive ? '음성 입력 중지' : '음성 입력 시작');
+  button.title = recognitionActive ? '음성 입력 중지' : '음성 입력 시작';
+  button.textContent = recognitionActive ? '■' : '🎙';
+}
+function stopVoiceRecognition() {
+  if (recognitionActive) speechRecognition.stop();
+}
+function stopVoiceFeatures() {
+  stopVoiceRecognition();
+  cancelVoicePlayback();
+}
+function cancelVoicePlayback() {
+  speechRequestId += 1;
+  window.speechSynthesis?.cancel();
+  $('#judgeFace')?.classList.remove('speaking');
+}
+function loadSpeechVoices() {
+  const synthesis = window.speechSynthesis;
+  const voices = synthesis.getVoices();
+  if (voices.length) return Promise.resolve(voices);
+  return new Promise(resolve => {
+    const finish = () => {
+      clearTimeout(timeout);
+      synthesis.removeEventListener('voiceschanged', finish);
+      resolve(synthesis.getVoices());
+    };
+    const timeout = setTimeout(finish, 1500);
+    synthesis.addEventListener('voiceschanged', finish);
+  });
+}
+function splitSpeechText(text) {
+  const sentences = text.match(/[^.!?。！？]+[.!?。！？]?/g) || [text];
+  const chunks = [];
+  let chunk = '';
+  for (const sentence of sentences) {
+    const parts = sentence.length > 150
+      ? sentence.match(/.{1,120}/gu) || [sentence]
+      : [sentence];
+    for (const part of parts) {
+      const next = `${chunk}${part}`;
+      if (chunk && next.length > 150) {
+        chunks.push(chunk.trim());
+        chunk = part;
+      } else {
+        chunk = next;
+      }
+    }
+  }
+  if (chunk.trim()) chunks.push(chunk.trim());
+  return chunks;
+}
+function speakChunk(text, voice, requestId, warning) {
+  return new Promise(resolve => {
+    const utterance = new SpeechSynthesisUtterance(text);
+    utterance.lang = 'ko-KR';
+    utterance.rate = 0.9;
+    utterance.pitch = 1;
+    utterance.volume = 1;
+    if (voice) utterance.voice = voice;
+    utterance.onstart = () => {
+      if (requestId !== speechRequestId) return;
+      $('#judgeFace')?.classList.add('speaking');
+      setVoiceStatus(warning || 'AI가 답변을 읽고 있어요.');
+    };
+    utterance.onend = () => {
+      if (requestId === speechRequestId) $('#judgeFace')?.classList.remove('speaking');
+      resolve(true);
+    };
+    utterance.onerror = event => {
+      if (requestId === speechRequestId) {
+        $('#judgeFace')?.classList.remove('speaking');
+        if (event.error !== 'canceled' && event.error !== 'interrupted') {
+          setVoiceStatus(`AI 음성 재생에 실패했습니다 (${event.error}). 다시 듣기 버튼을 눌러 보세요.`);
+        }
+      }
+      resolve(false);
+    };
+    window.speechSynthesis.speak(utterance);
+  });
+}
+async function speakAiReply(text) {
+  state.lastAiReply = text;
+  if (!state.voiceOutput || !window.speechSynthesis || !window.SpeechSynthesisUtterance) return;
+  const requestId = ++speechRequestId;
+  const synthesis = window.speechSynthesis;
+  synthesis.cancel();
+  $('#judgeFace')?.classList.remove('speaking');
+  setVoiceStatus('한국어 음성을 준비하고 있습니다.');
+  try {
+    const voices = await loadSpeechVoices();
+    if (requestId !== speechRequestId || !state.voiceOutput) return;
+    const koreanVoices = voices.filter(voice => /^ko(?:-|$)/i.test(voice.lang.replace('_', '-')));
+    const voice = koreanVoices.find(item => item.lang.toLowerCase() === 'ko-kr')
+      || koreanVoices.find(item => /korean|한국|google/i.test(item.name))
+      || koreanVoices[0];
+    const warning = voice ? '' : '기기에 한국어 음성이 없어 기본 음성으로 읽습니다. 운영체제에 한국어 음성을 설치해 주세요.';
+    if (warning) setVoiceStatus(warning);
+    const chunks = splitSpeechText(text);
+    let completed = true;
+    for (const chunk of chunks) {
+      if (requestId !== speechRequestId || !state.voiceOutput) return;
+      completed = await speakChunk(chunk, voice, requestId, warning);
+      if (!completed) return;
+    }
+    if (requestId === speechRequestId && completed) {
+      setVoiceStatus(warning || 'AI 답변을 모두 읽었습니다. 다시 들으려면 버튼을 누르세요.');
+    }
+  } catch (error) {
+    if (requestId === speechRequestId) {
+      $('#judgeFace')?.classList.remove('speaking');
+      setVoiceStatus(`AI 음성을 준비하지 못했습니다: ${error.message}`);
+    }
+  }
+}
+if (speechRecognition) {
+  speechRecognition.lang = 'ko-KR';
+  speechRecognition.interimResults = true;
+  speechRecognition.maxAlternatives = 1;
+  speechRecognition.addEventListener('start', () => {
+    recognitionActive = true;
+    updateMicButton();
+    setVoiceStatus('듣고 있어요. 말씀해 주세요.');
+  });
+  speechRecognition.addEventListener('result', event => {
+    let transcript = '';
+    for (let index = 0; index < event.results.length; index += 1) transcript += event.results[index][0].transcript;
+    const input = $('#messageInput');
+    input.value = `${recognitionBaseValue}${recognitionBaseValue && transcript ? ' ' : ''}${transcript}`.slice(0, 300);
+    resizeMessageInput();
+  });
+  speechRecognition.addEventListener('error', event => {
+    const messages = {
+      'not-allowed': '마이크 권한이 없습니다. 브라우저 설정에서 마이크를 허용해 주세요.',
+      'service-not-allowed': '이 브라우저에서 음성 인식 서비스를 사용할 수 없습니다.',
+      'audio-capture': '마이크를 찾을 수 없습니다.',
+      'no-speech': '음성이 감지되지 않았어요. 다시 눌러 말씀해 주세요.',
+      network: '음성 인식 네트워크 오류가 발생했습니다.'
+    };
+    recognitionErrorMessage = messages[event.error] || `음성 인식 오류: ${event.error}`;
+    setVoiceStatus(recognitionErrorMessage);
+  });
+  speechRecognition.addEventListener('end', () => {
+    recognitionActive = false;
+    updateMicButton();
+    if (state.locked) return;
+    if (!recognitionErrorMessage) setVoiceStatus($('#messageInput').value.trim() ? '음성 입력이 끝났어요. 내용을 확인한 뒤 전송하세요.' : '마이크를 눌러 말하거나 직접 입력하세요.');
+  });
+} else {
+  $('#micButton').disabled = true;
+  $('#micButton').title = '이 브라우저는 음성 입력을 지원하지 않습니다.';
+  setVoiceStatus('이 브라우저는 음성 입력을 지원하지 않습니다. 직접 입력해 주세요.');
+}
+if (!window.speechSynthesis || !window.SpeechSynthesisUtterance) {
+  state.voiceOutput = false;
+  $('#voiceToggle').disabled = true;
+  $('#voiceToggle').setAttribute('aria-pressed', 'false');
+  $('#voiceToggle').textContent = 'AI 음성 미지원';
+} else {
+  $('#voiceToggle').addEventListener('click', () => {
+    state.voiceOutput = !state.voiceOutput;
+    $('#voiceToggle').setAttribute('aria-pressed', String(state.voiceOutput));
+    $('#voiceToggle').textContent = `AI 음성 ${state.voiceOutput ? '켜짐' : '꺼짐'}`;
+    if (state.voiceOutput) {
+      if (state.lastAiReply) speakAiReply(state.lastAiReply);
+      else setVoiceStatus('AI 답변을 음성으로 재생합니다.');
+    }
+    else {
+      cancelVoicePlayback();
+      setVoiceStatus('AI 음성 재생을 끕니다.');
+    }
+  });
+}
+$('#micButton').addEventListener('click', () => {
+  if (!speechRecognition || state.locked) return;
+  if (recognitionActive) {
+    speechRecognition.stop();
+    return;
+  }
+  recognitionBaseValue = $('#messageInput').value.trim();
+  recognitionErrorMessage = '';
+  cancelVoicePlayback();
+  try {
+    speechRecognition.start();
+  } catch (error) {
+    setVoiceStatus(`마이크를 시작하지 못했습니다: ${error.message}`);
+  }
+});
 $('#messageInput').addEventListener('input', resizeMessageInput);
 $('#messageInput').addEventListener('keydown', event => { if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) { event.preventDefault(); $('#messageForm').requestSubmit(); } });
 $('#startButton').addEventListener('click', () => { state.names = [$('.name-field').value.trim() || '플레이어']; showScreen('topic'); $('#roundLabel').textContent = 'CHOOSE A TOPIC'; });
@@ -118,10 +373,6 @@ $('#topicGrid').addEventListener('click', event => { const card = event.target.c
 $('#messageForm').addEventListener('submit', event => { event.preventDefault(); const input = $('#messageInput'); if (input.value.trim()) submitArgument(input.value.trim()); });
 $('#resetButton').addEventListener('click', () => resetGame()); $('#brandHome').addEventListener('click', () => resetGame()); $('#playAgainButton').addEventListener('click', () => { state.topic = null; showScreen('topic'); $('#roundLabel').textContent = 'CHOOSE A TOPIC'; });
 $('#reviewButton').addEventListener('click', () => { showScreen('game'); $('#messageInput').disabled = true; $('#sendButton').disabled = true; });
-const difficultyIndicator = document.createElement('div');
-difficultyIndicator.className = 'difficulty-indicator';
-difficultyIndicator.innerHTML = '<span>AI DIFFICULTY</span><b id="difficultyLabel">중</b><small id="difficultyNote">AI가 균형 있게 논리를 검증합니다.</small>';
-$('.coach-note').before(difficultyIndicator);
 function renderTopics() { $('#topicGrid').innerHTML = activeTopics.map((t, i) => `<button class="topic-card" data-id="${t.id}"><span>0${i + 1} · ${t.tag}</span><h3>${t.title.replace('\n', '<br>')}</h3><p>${t.desc}</p><b>→</b></button>`).join(''); $('#dailyTopicNote').textContent = `${new Date().toLocaleDateString('ko-KR', { month: 'long', day: 'numeric' })}의 추천 주제`; }
 $('#refreshTopics').addEventListener('click', () => { topicRefreshCount += 1; chooseDailyTopics(); renderTopics(); });
 $('#customTopicForm').addEventListener('submit', event => { event.preventDefault(); const input = $('#customTopicInput'); const title = input.value.trim(); if (!title) { input.focus(); return; } openStancePicker({ id: `custom-${Date.now()}`, title, tag: 'YOUR TOPIC', desc: '참가자가 직접 정한 토론 주제입니다.' }); });

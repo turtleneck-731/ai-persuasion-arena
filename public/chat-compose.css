@@ -2,5 +2,12 @@
 .input-row { align-items:flex-end; }
 .input-row textarea { min-width:0; max-height:124px; flex:1; resize:none; overflow-y:auto; padding:10px 0; border:0; outline:0; background:transparent; color:var(--ink); font:13px/1.55 'Noto Sans KR'; }
 .input-row textarea:disabled { opacity:.55; }
-.compose-hint { display:block; margin-top:7px; color:var(--muted); font:9px var(--mono); }
-@media (max-width:850px) { .input-row textarea { min-height:44px; padding:10px 0; font-size:16px; } .compose-hint { font-size:8px; } }
+.input-row .mic-button { width:40px; height:40px; flex:0 0 40px; border:1px solid var(--line); background:#e9eefb; color:var(--ink); cursor:pointer; font-size:17px; }
+.input-row .mic-button.recording { border-color:var(--coral); background:var(--coral); color:#fff; }
+.input-row .mic-button:disabled { cursor:not-allowed; opacity:.5; }
+.voice-options { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-top:7px; }
+.compose-hint { display:block; min-height:14px; margin:0; color:var(--muted); font:9px/1.5 var(--mono); }
+.voice-toggle { padding:3px 0; border:0; background:transparent; color:var(--muted); cursor:pointer; font:9px var(--mono); white-space:nowrap; }
+.voice-toggle[aria-pressed="false"] { color:var(--coral); }
+.voice-toggle:disabled { cursor:not-allowed; opacity:.5; }
+@media (max-width:850px) { .input-row textarea { min-height:44px; padding:10px 0; font-size:16px; } .input-row .mic-button { width:48px; height:44px; flex-basis:48px; } .compose-hint,.voice-toggle { font-size:8px; } }

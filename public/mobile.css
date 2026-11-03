@@ -32,9 +32,7 @@
   .game-header h2 { font-size: clamp(27px, 8vw, 35px); overflow-wrap: anywhere; }
   .turn-counter b { font-size: 27px; }
   .game-layout { gap: 16px; padding-top: 16px; }
-  .team-rail { display:flex; overflow-x:auto; padding: 0 0 3px; }
-  .team-member { flex: 0 0 auto; }
-  .team-member i { width: 34px; height: 34px; }
+  .team-rail { display:block; overflow:visible; padding:14px; border:1px solid var(--line); background:#fffdf8; }
   .conversation-panel { min-height: min(580px, 72dvh); }
   .conversation-top { padding: 13px 14px; }
   .chat-log { max-height: none; padding: 16px 14px; }

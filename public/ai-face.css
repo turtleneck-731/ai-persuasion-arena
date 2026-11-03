@@ -1,0 +1,81 @@
+.message.ai { display:block; align-self:flex-start; max-width:96%; }
+.chat-log .message.user p { font-size:clamp(12px,var(--player-message-size,14px),20px); transition:font-size .4s ease; }
+.chat-log .message.ai p { font-size:clamp(12px,var(--ai-message-size,14px),20px); transition:font-size .4s ease; }
+.ai-face { position:relative; width:48px; height:48px; flex:0 0 48px; overflow:hidden; border:1px solid #d6dbe2; border-radius:50%; background:radial-gradient(circle at 34% 26%,#fff 0,#e9edf4 43%,#c9d0dc 100%); box-shadow:inset -4px -5px 10px #8792a322,0 3px 8px #20242c1a; transition:transform .28s ease,background .28s ease; }
+.ai-face::before,.ai-face::after { position:absolute; top:22px; width:6px; height:10px; border-radius:50%; background:#d2d7e1; content:""; }
+.ai-face::before { left:-2px; }.ai-face::after { right:-2px; }
+.ai-face-brow,.ai-face-eye,.ai-face-nose,.ai-face-mouth { position:absolute; z-index:1; display:block; }
+.ai-face-brow { top:11px; width:11px; height:3px; border-radius:4px; background:#4d586b; transition:transform .28s ease,top .28s ease; }
+.ai-face-brow.left { left:10px; }.ai-face-brow.right { right:10px; }
+.ai-face-eye { top:17px; width:9px; height:9px; border-radius:50%; background:#fff; box-shadow:0 0 0 1px #bbc2cf; transition:transform .28s ease,height .28s ease; }
+.ai-face-eye.left { left:11px; }.ai-face-eye.right { right:11px; }
+.ai-face-eye i { position:absolute; top:2px; left:3px; width:5px; height:5px; border-radius:50%; background:#1b2432; }
+.ai-face-nose { top:24px; left:21px; width:7px; height:9px; border-radius:50%; background:linear-gradient(110deg,#c3cad6,#edf0f5); }
+.ai-face-mouth { top:35px; left:16px; width:17px; height:6px; border-bottom:2px solid #384356; border-radius:50%; transition:all .22s ease; }
+.ai-face[data-expression="confident"] .ai-face-brow { transform:translateY(1px); }
+.ai-face[data-expression="confident"] .ai-face-mouth { left:17px; width:16px; border-radius:0 0 3px 3px; }
+.ai-face[data-expression="impressed"] { background:radial-gradient(circle at 34% 26%,#fffef3 0,#e7f7cd 48%,#aed98c 100%); }
+.ai-face[data-expression="impressed"] .ai-face-brow { top:9px; transform:scaleX(1.1); }
+.ai-face[data-expression="impressed"] .ai-face-eye { transform:scale(1.16); }
+.ai-face[data-expression="impressed"] .ai-face-mouth { top:32px; left:13px; width:22px; height:10px; border:0; border-bottom:3px solid #384356; border-radius:0 0 18px 18px; }
+.ai-face[data-expression="amused"] { background:radial-gradient(circle at 34% 26%,#fffaf1 0,#ffe2c3 48%,#edb68c 100%); }
+.ai-face[data-expression="amused"] .ai-face-eye { transform:scaleY(.68); }
+.ai-face[data-expression="amused"] .ai-face-mouth { top:32px; left:15px; width:20px; height:10px; border:0; border-bottom:3px solid #384356; border-radius:0 0 18px 18px; transform:rotate(-8deg); }
+.ai-face[data-expression="empathetic"] { background:radial-gradient(circle at 34% 26%,#fff 0,#fce8ef 48%,#e6b5c5 100%); }
+.ai-face[data-expression="empathetic"] .ai-face-brow.left { transform:translate(2px,2px) rotate(20deg); }
+.ai-face[data-expression="empathetic"] .ai-face-brow.right { transform:translate(-2px,2px) rotate(-20deg); }
+.ai-face[data-expression="empathetic"] .ai-face-mouth { top:37px; left:19px; width:12px; height:6px; border:0; border-top:2px solid #384356; border-radius:50%; }
+.ai-face[data-expression="frustrated"] { background:radial-gradient(circle at 34% 26%,#fff 0,#f8dfd8 48%,#e7a89c 100%); }
+.ai-face[data-expression="frustrated"] .ai-face-brow.left { transform:translate(1px,2px) rotate(-18deg); }
+.ai-face[data-expression="frustrated"] .ai-face-brow.right { transform:translate(-1px,2px) rotate(18deg); }
+.ai-face[data-expression="frustrated"] .ai-face-mouth { top:37px; left:17px; width:15px; height:5px; border:0; border-top:2px solid #384356; border-radius:50%; }
+.ai-face[data-expression="confused"] { background:radial-gradient(circle at 34% 26%,#fff 0,#e8eef9 48%,#b5c2dc 100%); }
+.ai-face[data-expression="confused"] .ai-face-brow.left { transform:translateY(-3px) rotate(-10deg); }
+.ai-face[data-expression="confused"] .ai-face-brow.right { transform:translateY(2px) rotate(10deg); }
+.ai-face[data-expression="confused"] .ai-face-mouth { left:19px; width:12px; height:5px; border:0; border-bottom:2px solid #384356; border-radius:0; transform:rotate(12deg); }
+.judge-face-heading { display:flex; align-items:center; gap:8px; padding-bottom:13px; border-bottom:1px solid var(--line); color:var(--ink); font:10px var(--mono); letter-spacing:.08em; }
+.judge-face-heading i { width:8px; height:8px; border-radius:50%; background:#4bb67a; box-shadow:0 0 0 4px #4bb67a22; }
+.judge-face-heading small { margin-left:auto; color:var(--muted); font:8px var(--mono); }
+.judge-face-stage { display:grid; height:260px; place-items:center; overflow:hidden; }
+.judge-face { transform:scale(3.55); }
+.judge-face-caption { min-height:40px; margin:0; padding:10px 4px; border-top:1px solid var(--line); color:var(--ink); font:600 13px/1.5 'Noto Sans KR'; text-align:center; }
+.judge-face-caption::before { display:inline-block; width:6px; height:6px; margin:0 8px 2px 0; border-radius:50%; background:var(--coral); content:""; }
+.ai-face[data-expression="happy"] { background:radial-gradient(circle at 34% 26%,#fffef2 0,#fff1bf 48%,#f2cf79 100%); }
+.ai-face[data-expression="happy"] .ai-face-brow { transform:translateY(1px); }
+.ai-face[data-expression="happy"] .ai-face-mouth { top:32px; left:14px; width:20px; height:10px; border:0; border-bottom:3px solid #384356; border-radius:0 0 18px 18px; }
+.ai-face[data-expression="curious"] .ai-face-brow.left { transform:translateY(-3px) rotate(-12deg); }
+.ai-face[data-expression="curious"] .ai-face-brow.right { transform:translateY(1px) rotate(8deg); }
+.ai-face[data-expression="curious"] .ai-face-eye { transform:scale(1.13); }
+.ai-face[data-expression="curious"] .ai-face-mouth { left:20px; width:8px; height:8px; border:2px solid #384356; border-radius:50%; }
+.ai-face[data-expression="surprised"] { background:radial-gradient(circle at 34% 26%,#fff 0,#e6f4ff 48%,#a7cbe9 100%); }
+.ai-face[data-expression="surprised"] .ai-face-brow { top:7px; transform:scaleX(1.12); }
+.ai-face[data-expression="surprised"] .ai-face-eye { top:15px; transform:scale(1.2); }
+.ai-face[data-expression="surprised"] .ai-face-mouth { top:33px; left:20px; width:10px; height:12px; border:2px solid #384356; border-radius:50%; }
+.ai-face[data-expression="concerned"] { background:radial-gradient(circle at 34% 26%,#fff 0,#f5e9e7 48%,#e0b7b0 100%); }
+.ai-face[data-expression="concerned"] .ai-face-brow.left { transform:translate(2px,2px) rotate(22deg); }
+.ai-face[data-expression="concerned"] .ai-face-brow.right { transform:translate(-2px,2px) rotate(-22deg); }
+.ai-face[data-expression="concerned"] .ai-face-mouth { top:36px; left:19px; width:12px; height:6px; border:0; border-top:2px solid #384356; border-radius:50%; }
+.ai-face[data-expression="skeptical"] .ai-face-brow.left { transform:translateY(3px) rotate(10deg); }
+.ai-face[data-expression="skeptical"] .ai-face-brow.right { transform:translateY(-3px) rotate(-12deg); }
+.ai-face[data-expression="skeptical"] .ai-face-mouth { left:18px; width:15px; height:3px; border:0; border-bottom:2px solid #384356; border-radius:0; transform:rotate(-8deg); }
+.ai-face[data-expression="thinking"] .ai-face-eye.left { transform:translateY(1px) scale(.9); }
+.ai-face[data-expression="thinking"] .ai-face-eye.right { transform:translate(-1px,-1px) scale(.9); }
+.ai-face[data-expression="thinking"] .ai-face-mouth { left:19px; width:12px; height:4px; border:0; border-bottom:2px solid #384356; border-radius:0; transform:rotate(-12deg); }
+.ai-face.speaking .ai-face-mouth { top:32px; left:19px; width:11px; height:13px; border:2px solid #384356; border-radius:48%; animation:ai-speaking-mouth .2s ease-in-out infinite alternate; }
+@keyframes ai-speaking-mouth { to { height:5px; transform:scaleX(1.12); } }
+@media (max-width:850px) {
+  .judge-face-heading { padding-bottom:8px; }
+  .judge-face-stage { height:190px; }
+  .judge-face { transform:scale(2.65); }
+  .judge-face-caption { min-height:34px; padding:7px 3px; font-size:11px; }
+}
+@media (min-width:851px) {
+  .game-layout { grid-template-columns:250px minmax(0,1fr) 200px; gap:22px; }
+  .team-rail { min-height:350px; }
+  .judge-face-stage { height:320px; }
+  .judge-face { transform:scale(4.35); }
+  .judge-face-caption { font-size:14px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .ai-face,.ai-face * { transition:none!important; animation:none!important; }
+}

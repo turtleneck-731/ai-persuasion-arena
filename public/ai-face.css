@@ -76,6 +76,26 @@
   .judge-face { transform:scale(4.35); }
   .judge-face-caption { font-size:14px; }
 }
+@media (min-width:851px) {
+  #gameScreen { padding-top:26px; }
+  #gameScreen .game-header { padding-bottom:14px; }
+  #gameScreen .arena-battle { margin-top:8px; padding:12px 14px; }
+  #gameScreen .boxing-ring { height:280px; margin:8px 0 10px; }
+  #gameScreen .game-layout { grid-template-columns:255px minmax(380px,1fr) 145px; gap:16px; padding-top:10px; }
+  #gameScreen .team-rail { min-height:0; padding-right:0; border-right:0; }
+  #gameScreen .judge-face-stage { height:350px; }
+  #gameScreen .judge-face { transform:scale(5); }
+  #gameScreen .conversation-panel { min-height:440px; }
+  #gameScreen .chat-log { max-height:300px; gap:12px; padding:14px; }
+  #gameScreen .sway-panel { padding-left:10px; }
+  #gameScreen .sway-heading { margin-bottom:12px; font-size:8px; }
+  #gameScreen .sway-heading b { font-size:10px; }
+  #gameScreen .sway-heading i { font-size:17px; }
+  #gameScreen .signal-box { gap:5px; margin-top:16px; padding-top:10px; }
+  #gameScreen .signal-box>span { font-size:16px; }
+  #gameScreen .signal-box b { font-size:10px; }
+  #gameScreen .signal-box p { font-size:9px; line-height:1.45; }
+}
 @media (prefers-reduced-motion:reduce) {
   .ai-face,.ai-face * { transition:none!important; animation:none!important; }
 }

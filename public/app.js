@@ -39,9 +39,16 @@ const screens = { lobby: $('#lobbyScreen'), topic: $('#topicScreen'), game: $('#
 const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 const speechRecognition = SpeechRecognition ? new SpeechRecognition() : null;
 let recognitionActive = false;
+let recognitionStarting = false;
 let recognitionBaseValue = '';
 let recognitionErrorMessage = '';
 let speechRequestId = 0;
+let micStream = null;
+let micAudioContext = null;
+let micAnalyser = null;
+let micSource = null;
+let micFrameId = 0;
+let speechBoundaryTimer = 0;
 function showScreen(name) { Object.values(screens).forEach(s => s.classList.toggle('active', s === screens[name])); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 function escapeHtml(value) { const el = document.createElement('div'); el.textContent = value; return el.innerHTML; }
 function renderNames() { $('#nameFields').innerHTML = `<input class="name-field" maxlength="16" placeholder="플레이어 이름" value="${escapeHtml(state.names[0] || '')}">`; }
@@ -131,10 +138,13 @@ function setSway(next, delta = 0) {
 }
 function updateMessageScale(sway) {
   const lead = (sway - 50) * 0.4;
-  const playerFontSize = 14 + lead;
-  const aiFontSize = 14 - lead;
+  const playerFontSize = Math.max(12, Math.min(20, 14 + lead));
+  const aiFontSize = Math.max(12, Math.min(20, 14 - lead));
   $('#chatLog').style.setProperty('--player-message-size', `${playerFontSize}px`);
   $('#chatLog').style.setProperty('--ai-message-size', `${aiFontSize}px`);
+  $('#playerMessageSize').textContent = `플레이어 ${playerFontSize.toFixed(1)}px`;
+  $('#aiMessageSize').textContent = `AI ${aiFontSize.toFixed(1)}px`;
+  $('#messageScaleDifference').textContent = `${Math.abs(playerFontSize - aiFontSize).toFixed(1)}px`;
 }
 function setDifficulty(difficulty) {
   state.difficulty = difficulty || state.difficulty;
@@ -177,6 +187,7 @@ function resizeMessageInput() { const input = $('#messageInput'); input.style.he
 function setVoiceStatus(message) { $('#voiceStatus').textContent = message; }
 function updateMicButton() {
   const button = $('#micButton');
+  button.disabled = !speechRecognition || recognitionStarting || state.locked;
   button.classList.toggle('recording', recognitionActive);
   button.setAttribute('aria-pressed', String(recognitionActive));
   button.setAttribute('aria-label', recognitionActive ? '음성 입력 중지' : '음성 입력 시작');
@@ -185,6 +196,9 @@ function updateMicButton() {
 }
 function stopVoiceRecognition() {
   if (recognitionActive) speechRecognition.stop();
+  recognitionStarting = false;
+  updateMicButton();
+  stopMicLevelMonitor();
 }
 function stopVoiceFeatures() {
   stopVoiceRecognition();
@@ -193,7 +207,69 @@ function stopVoiceFeatures() {
 function cancelVoicePlayback() {
   speechRequestId += 1;
   window.speechSynthesis?.cancel();
-  $('#judgeFace')?.classList.remove('speaking');
+  clearTimeout(speechBoundaryTimer);
+  $('#judgeFace')?.classList.remove('speaking', 'speech-boundary');
+  $('#judgeFace')?.style.removeProperty('--mouth-height');
+}
+function stopMicLevelMonitor() {
+  if (micFrameId) cancelAnimationFrame(micFrameId);
+  micFrameId = 0;
+  micSource?.disconnect();
+  micSource = null;
+  micAnalyser = null;
+  micStream?.getTracks().forEach(track => track.stop());
+  micStream = null;
+  $('#judgeFace')?.classList.remove('listening-speaking');
+  $('#judgeFace')?.style.removeProperty('--mouth-height');
+  if (micAudioContext && micAudioContext.state !== 'closed') {
+    micAudioContext.close().catch(error => setVoiceStatus(`마이크 음량 분석을 종료하지 못했습니다: ${error.message}`));
+  }
+  micAudioContext = null;
+}
+function monitorMicLevel(stream) {
+  const AudioContextConstructor = window.AudioContext || window.webkitAudioContext;
+  if (!AudioContextConstructor) return false;
+  micStream = stream;
+  micAudioContext = new AudioContextConstructor();
+  micAnalyser = micAudioContext.createAnalyser();
+  micAnalyser.fftSize = 512;
+  micSource = micAudioContext.createMediaStreamSource(stream);
+  micSource.connect(micAnalyser);
+  const samples = new Uint8Array(micAnalyser.fftSize);
+  const face = $('#judgeFace');
+  let smoothedMouthOpen = 0;
+  const readLevel = () => {
+    if (!micAnalyser) return;
+    micAnalyser.getByteTimeDomainData(samples);
+    let energy = 0;
+    for (const sample of samples) {
+      const amplitude = (sample - 128) / 128;
+      energy += amplitude * amplitude;
+    }
+    const level = Math.sqrt(energy / samples.length);
+    const mouthOpen = Math.max(0, Math.min(1, (level - 0.025) * 10));
+    smoothedMouthOpen = Math.max(mouthOpen, smoothedMouthOpen * 0.72);
+    face.style.setProperty('--mouth-height', `${(3 + smoothedMouthOpen * 12).toFixed(1)}px`);
+    face.classList.toggle('listening-speaking', smoothedMouthOpen > 0.08);
+    micFrameId = requestAnimationFrame(readLevel);
+  };
+  readLevel();
+  return true;
+}
+function animateSpeechBoundary(text, charIndex) {
+  if (!Number.isFinite(charIndex)) return;
+  const face = $('#judgeFace');
+  const syllable = [...text.slice(charIndex)].find(character => /[가-힣]/.test(character));
+  let mouthOpen = 0.45;
+  if (syllable) {
+    const vowel = Math.floor((syllable.charCodeAt(0) - 0xac00) / 28) % 21;
+    const opening = [0.8, 0.9, 0.75, 0.85, 0.55, 0.7, 0.55, 0.65, 0.45, 0.6, 0.48, 0.52, 0.35, 0.4, 0.3, 0.35, 0.25, 0.3, 0.5, 0.6, 0.3];
+    mouthOpen = opening[vowel] ?? 0.45;
+  }
+  face.style.setProperty('--mouth-height', `${(3 + mouthOpen * 12).toFixed(1)}px`);
+  face.classList.add('speech-boundary');
+  clearTimeout(speechBoundaryTimer);
+  speechBoundaryTimer = setTimeout(() => face.classList.remove('speech-boundary'), 150);
 }
 function loadSpeechVoices() {
   const synthesis = window.speechSynthesis;
@@ -243,13 +319,22 @@ function speakChunk(text, voice, requestId, warning) {
       $('#judgeFace')?.classList.add('speaking');
       setVoiceStatus(warning || 'AI가 답변을 읽고 있어요.');
     };
+    utterance.onboundary = event => {
+      if (requestId === speechRequestId) animateSpeechBoundary(text, event.charIndex);
+    };
     utterance.onend = () => {
-      if (requestId === speechRequestId) $('#judgeFace')?.classList.remove('speaking');
+      if (requestId === speechRequestId) {
+        clearTimeout(speechBoundaryTimer);
+        $('#judgeFace')?.classList.remove('speaking', 'speech-boundary');
+        $('#judgeFace')?.style.removeProperty('--mouth-height');
+      }
       resolve(true);
     };
     utterance.onerror = event => {
       if (requestId === speechRequestId) {
-        $('#judgeFace')?.classList.remove('speaking');
+        clearTimeout(speechBoundaryTimer);
+        $('#judgeFace')?.classList.remove('speaking', 'speech-boundary');
+        $('#judgeFace')?.style.removeProperty('--mouth-height');
         if (event.error !== 'canceled' && event.error !== 'interrupted') {
           setVoiceStatus(`AI 음성 재생에 실패했습니다 (${event.error}). 다시 듣기 버튼을 눌러 보세요.`);
         }
@@ -265,7 +350,8 @@ async function speakAiReply(text) {
   const requestId = ++speechRequestId;
   const synthesis = window.speechSynthesis;
   synthesis.cancel();
-  $('#judgeFace')?.classList.remove('speaking');
+  clearTimeout(speechBoundaryTimer);
+  $('#judgeFace')?.classList.remove('speaking', 'speech-boundary');
   setVoiceStatus('한국어 음성을 준비하고 있습니다.');
   try {
     const voices = await loadSpeechVoices();
@@ -298,9 +384,11 @@ if (speechRecognition) {
   speechRecognition.interimResults = true;
   speechRecognition.maxAlternatives = 1;
   speechRecognition.addEventListener('start', () => {
+    recognitionStarting = false;
     recognitionActive = true;
     updateMicButton();
-    setVoiceStatus('듣고 있어요. 말씀해 주세요.');
+    setJudgeFace({ expression: 'listening', caption: '말씀을 듣고 있어요' });
+    setVoiceStatus(micAnalyser ? '듣고 있어요. 말씀해 주세요.' : '듣고 있어요. 마이크 음량 표정 반응은 사용할 수 없습니다.');
   });
   speechRecognition.addEventListener('result', event => {
     let transcript = '';
@@ -321,9 +409,13 @@ if (speechRecognition) {
     setVoiceStatus(recognitionErrorMessage);
   });
   speechRecognition.addEventListener('end', () => {
+    recognitionStarting = false;
     recognitionActive = false;
+    stopMicLevelMonitor();
+    $('#judgeFace')?.classList.remove('listening-speaking');
     updateMicButton();
     if (state.locked) return;
+    setJudgeFace({ expression: 'thinking', caption: '말씀을 기다리고 있어요' });
     if (!recognitionErrorMessage) setVoiceStatus($('#messageInput').value.trim() ? '음성 입력이 끝났어요. 내용을 확인한 뒤 전송하세요.' : '마이크를 눌러 말하거나 직접 입력하세요.');
   });
 } else {
@@ -360,9 +452,44 @@ $('#micButton').addEventListener('click', () => {
   recognitionBaseValue = $('#messageInput').value.trim();
   recognitionErrorMessage = '';
   cancelVoicePlayback();
+  recognitionStarting = true;
+  updateMicButton();
   try {
-    speechRecognition.start();
+    const mediaDevices = navigator.mediaDevices;
+    if (mediaDevices?.getUserMedia) {
+      mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        if (!recognitionStarting || state.locked) {
+          stream.getTracks().forEach(track => track.stop());
+          recognitionStarting = false;
+          updateMicButton();
+          return;
+        }
+        try {
+          if (!monitorMicLevel(stream)) {
+            stream.getTracks().forEach(track => track.stop());
+            setVoiceStatus('마이크 음량 분석을 지원하지 않아 음성 인식만 시작합니다.');
+          }
+          speechRecognition.start();
+        } catch (error) {
+          stopMicLevelMonitor();
+          recognitionStarting = false;
+          updateMicButton();
+          setVoiceStatus(`마이크를 시작하지 못했습니다: ${error.message}`);
+        }
+      }).catch(error => {
+        recognitionStarting = false;
+        updateMicButton();
+        setVoiceStatus(`마이크에 접근하지 못했습니다: ${error.message}`);
+      });
+    } else {
+      recognitionStarting = false;
+      updateMicButton();
+      speechRecognition.start();
+      setVoiceStatus('이 브라우저는 마이크 음량 표정 반응을 지원하지 않습니다.');
+    }
   } catch (error) {
+    recognitionStarting = false;
+    updateMicButton();
     setVoiceStatus(`마이크를 시작하지 못했습니다: ${error.message}`);
   }
 });

@@ -63,6 +63,14 @@
 .ai-face[data-expression="thinking"] .ai-face-mouth { left:19px; width:12px; height:4px; border:0; border-bottom:2px solid #384356; border-radius:0; transform:rotate(-12deg); }
 .ai-face.speaking .ai-face-mouth { top:32px; left:19px; width:11px; height:13px; border:2px solid #384356; border-radius:48%; animation:ai-speaking-mouth .2s ease-in-out infinite alternate; }
 @keyframes ai-speaking-mouth { to { height:5px; transform:scaleX(1.12); } }
+.ai-face[data-expression="listening"] { background:radial-gradient(circle at 34% 26%,#fff 0,#e2f2f4 48%,#add3d5 100%); }
+.ai-face[data-expression="listening"] .ai-face-eye { transform:scale(1.08); }
+.ai-face[data-expression="listening"] .ai-face-mouth { left:19px; width:12px; height:5px; border:0; border-bottom:2px solid #384356; border-radius:50%; }
+.ai-face.listening-speaking .ai-face-mouth,.ai-face.speech-boundary .ai-face-mouth { top:32px; left:19px; width:11px; height:var(--mouth-height,6px); border:2px solid #384356; border-radius:48%; animation:none; }
+.message-scale-meter { display:grid; gap:3px; margin-top:12px; padding:9px 7px; border:1px solid var(--line); background:#fffdf8; text-align:center; }
+.message-scale-meter>b { color:var(--coral); font:700 14px var(--mono); }
+.message-scale-meter>span { color:var(--muted); font:9px 'Noto Sans KR'; }
+.message-scale-meter>small { display:flex; flex-direction:column; gap:2px; color:var(--ink); font:8px var(--mono); }
 @media (max-width:850px) {
   .judge-face-heading { padding-bottom:8px; }
   .judge-face-stage { height:190px; }
